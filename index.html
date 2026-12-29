@@ -1,0 +1,34 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Brasa Burguer – Entregas</title>
+<style>body{margin:0;background:#120b07;color:#f7ead3;font:16px system-ui,Arial;padding:14px;max-width:560px;margin:auto}h1{color:#ffb347;font-size:22px}.c{background:#1d120a;border:1px solid #3a2615;border-radius:16px;padding:14px;margin-bottom:12px}.b{display:grid;grid-template-columns:1fr 1fr;gap:8px}button,a.a,input{font:inherit;border:0;border-radius:12px;padding:13px;text-align:center;text-decoration:none;background:#ea5a0b;color:#fff;font-weight:700}input{display:block;width:100%;box-sizing:border-box;background:#fff;color:#111;margin-bottom:8px}.gps{color:#7ee08a;font-weight:700}iframe{width:100%;height:260px;border:0;border-radius:12px;margin-top:8px}</style></head><body>
+<h1>🛵 Entregas</h1>
+<form id="f" hidden><input id="e" type="email" placeholder="E-mail" required><input id="s" type="password" placeholder="Senha" required><button>Entrar</button></form><p id="m" role="status"></p><div id="l"></div>
+<script>
+var U="https://bvzxlkyobrqjydihezia.supabase.co",K="sb_publishable_3X0ZE63WYkzSgw_8zEKBsw_3topAL8M",CID=", Agrestina - PE",S=null,ultimo="";
+try{S=JSON.parse(localStorage.getItem("pb_ses"))}catch(e){}
+var q=function(i){return document.getElementById(i)};
+function guarda(d){S=d?{a:d.access_token,r:d.refresh_token,x:Date.now()+(d.expires_in-60)*1000}:null;localStorage.setItem("pb_ses",JSON.stringify(S))}
+function entrar(c){return fetch(U+"/functions/v1/admin-login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(c)})}
+async function api(p,o){if(Date.now()>S.x){var r=await entrar({refresh_token:S.r});if(!r.ok){guarda(null);location.reload()}guarda(await r.json())}
+  var x=await fetch(U+"/rest/v1/"+p,Object.assign({},o,{headers:{apikey:K,Authorization:"Bearer "+S.a,"Content-Type":"application/json"}}));if(!x.ok)throw new Error("Erro "+x.status);return o?null:x.json()}
+function el(t,txt,pai){var e=document.createElement(t);e.textContent=txt;pai.appendChild(e);return e}
+function link(t,h,pai){var a=el("a",t,pai);a.className="a";a.href=h;a.target="_blank";a.rel="noopener"}
+function desenha(todos){
+  var st={};todos.forEach(function(r){var d=r.dados;if(d.statusDe!=null&&d.status==="saiu")st[d.token]=1});
+  var l=todos.filter(function(r){var d=r.dados;return d.tipo==="entrega"&&d.statusDe==null&&!d.marca&&!d.configLoja&&d.adicionalDe==null&&d.lugar==="Prime Brasa"});
+  var novo=JSON.stringify([l.map(function(r){return r.id}),Object.keys(st)]);if(novo===ultimo)return;ultimo=novo;
+  q("l").textContent="";if(!l.length)el("p","Nenhuma entrega agora.",q("l"));
+  l.forEach(function(r){var d=r.dados,c=el("div","",q("l"));c.className="c";var loc=/^-?\d{1,2}\.\d+,-?\d{1,3}\.\d+$/.test(d.localizacao||"")?d.localizacao:"",fim=loc||encodeURIComponent(d.endereco+CID);
+    el("h3",(d.nome||"Cliente")+(st[d.token]?" · a caminho":""),c);el("p","📍 "+d.endereco+(d.complemento?" ("+d.complemento+")":""),c);
+    if(loc)el("p","📌 Cliente compartilhou a localização",c).className="gps";
+    el("p",(d.pagamento?d.pagamento+" · ":"")+"R$ "+Number(d.total||0).toFixed(2).replace(".",",")+(d.troco?" · troco: "+d.troco:""),c);
+    var b=el("div","",c);b.className="b";
+    link("🗺️ Rota no Google","https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+fim,b);
+    link("Waze","https://waze.com/ul?navigate=yes&"+(loc?"ll=":"q=")+fim,b);
+    var tel=String(d.telefone||"").replace(/\D/g,"");if(tel){link("📞 Ligar","tel:"+tel,b);link("WhatsApp","https://wa.me/55"+tel.replace(/^55(?=\d{10})/,""),b)}
+    el("button","Ver no mapa",b).onclick=function(){if(c.querySelector("iframe"))return;var f=el("iframe","",c);f.src="https://maps.google.com/maps?output=embed&q="+fim};
+    if(!st[d.token])el("button","Saí para entrega",b).onclick=function(){api("pedidos",{method:"POST",body:JSON.stringify({dados:{lugar:d.lugar,token:d.token,statusDe:r.id,status:"saiu",nome:d.nome,telefone:d.telefone,tipo:d.tipo,endereco:d.endereco,pagamento:d.pagamento,itens:[],subtotal:0,entrega:0,total:0}})}).then(carrega).catch(function(e){alert(e.message)})};
+  })}
+function carrega(){if(!S)return;api("pedidos?select=id,dados&order=criado_em.desc&limit=300").then(function(t){q("m").textContent="";desenha(t)}).catch(function(e){q("m").textContent="Sem atualizar: "+e.message})}
+q("f").onsubmit=async function(ev){ev.preventDefault();try{var r=await entrar({email:q("e").value.trim(),password:q("s").value}),d=await r.json();if(!r.ok)throw 0;guarda(d);location.reload()}catch(e){q("m").textContent="Não entrou. Confira e-mail, senha e internet."}};
+if(!S)q("f").hidden=false;carrega();setInterval(carrega,10000);
+</script></body></html>
